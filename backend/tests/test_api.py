@@ -82,3 +82,15 @@ def test_plan_sse_emits_agent_and_final_events() -> None:
     assert "schedule" in final_events[0]["plan"]
     assert "budget" in final_events[0]["plan"]
     assert "checklist" in final_events[0]["plan"]
+
+
+def test_static_spa_serving_and_fallback() -> None:
+    client = _make_client()
+    root_resp = client.get("/")
+    assert root_resp.status_code == 200
+    assert "text/html" in root_resp.headers.get("content-type", "")
+    assert "Agent Trio" in root_resp.text
+
+    spa_resp = client.get("/planner/overview")
+    assert spa_resp.status_code == 200
+    assert "text/html" in spa_resp.headers.get("content-type", "")
