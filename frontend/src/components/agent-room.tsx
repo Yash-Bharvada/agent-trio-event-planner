@@ -63,7 +63,7 @@ export function AgentRoom({ state, active, onCancel, onOpenResult }: AgentRoomPr
             />
           </div>
 
-          {state.rejection && <RejectCallout rejection={state.rejection} />}
+          {state.rejection && <RejectCallout rejection={state.rejection} warningNote={state.warningNote} />}
 
           <AgentCards cards={state.cards} />
           <Transcript entries={state.entries} running={state.status === 'running'} />

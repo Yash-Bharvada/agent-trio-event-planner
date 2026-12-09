@@ -1,11 +1,11 @@
-import { allocateBudget, formatEventDate } from '@/lib/format';
+import { allocateBudget, formatCompactINR, formatEventDate, formatINR } from '@/lib/format';
 import type { Plan } from '@/lib/types';
 import { BudgetPanel } from './budget-panel';
 import { ChecklistPanel } from './checklist-panel';
 import { ResultActions } from './result-actions';
 import { ReviewDossier } from './review-dossier';
 import { SchedulePanel } from './schedule-panel';
-import { StatusBanner } from './status-banner';
+import { StatusBanner, StatusPill } from './status-banner';
 
 interface ResultDashboardProps {
   plan: Plan | null;
@@ -22,10 +22,19 @@ export function ResultDashboard({ plan, onPlanAgain }: ResultDashboardProps) {
   }
 
   const budgetRows = allocateBudget(plan.event.budget, plan.budget);
+  const perGuest = Math.round(plan.event.budget / Math.max(plan.event.guests, 1));
+
+  const kpis = [
+    { label: 'Total budget', value: formatCompactINR(plan.event.budget) },
+    { label: 'Per guest', value: formatINR(perGuest) },
+    { label: 'Schedule slots', value: String(plan.schedule.length) },
+    { label: 'Checklist tasks', value: String(plan.checklist.length) },
+    { label: 'Review entries', value: String(plan.review_log.length) },
+  ];
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-8 px-5 pt-8 pb-24 md:px-14">
-      <header className="grid gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-end">
+    <div className="mx-auto grid max-w-7xl gap-6 px-5 pt-8 pb-20 md:px-14">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <p className="mono-label">
             {plan.event.type} · {plan.event.guests} guests · {formatEventDate(plan.event.date)}
@@ -33,15 +42,28 @@ export function ResultDashboard({ plan, onPlanAgain }: ResultDashboardProps) {
           <h2
             id="result-heading"
             tabIndex={-1}
-            className="mt-3 font-display text-6xl leading-[0.95] tracking-[-0.02em] outline-none md:text-8xl"
+            className="mt-2 font-display text-5xl leading-[0.95] tracking-[-0.02em] outline-none md:text-7xl"
           >
             Your event, <em className="text-primary">verified.</em>
           </h2>
         </div>
-        <StatusBanner status={plan.status} assumptions={plan.assumptions} />
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusPill status={plan.status} />
+        </div>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-12">
+      <section aria-label="Plan summary metrics" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {kpis.map((kpi) => (
+          <div key={kpi.label} className="rounded-lg border border-border bg-card/70 px-4 py-3">
+            <p className="mono-label text-[0.7rem]">{kpi.label}</p>
+            <p className="mt-1 font-display text-2xl leading-none text-foreground">{kpi.value}</p>
+          </div>
+        ))}
+      </section>
+
+      <StatusBanner status={plan.status} assumptions={plan.assumptions} />
+
+      <div className="grid items-start gap-5 md:grid-cols-12">
         <SchedulePanel className="md:col-span-5" schedule={plan.schedule} />
         <BudgetPanel
           className="md:col-span-7"

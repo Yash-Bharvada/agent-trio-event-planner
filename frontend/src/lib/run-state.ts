@@ -36,6 +36,7 @@ export interface RunState {
   cards: Record<AgentId, AgentCard>;
   activeAgent: AgentId | null;
   rejection: Rejection | null;
+  warningNote: string | null;
   handoff: Handoff | null;
   glitchKey: number;
   burstKey: number;
@@ -65,6 +66,7 @@ export function createInitialRunState(): RunState {
     cards,
     activeAgent: null,
     rejection: null,
+    warningNote: null,
     handoff: null,
     glitchKey: 0,
     burstKey: 0,
@@ -136,7 +138,18 @@ function applyEvent(state: RunState, event: ServerEvent): RunState {
       return {
         ...state,
         sequence,
+        warningNote: null,
         rejection: { ...state.rejection, resolution: event.note },
+        cards: { ...state.cards, [agent]: { ...state.cards[agent], state: 'done' } },
+      };
+    }
+
+    case 'warning': {
+      const agent = state.rejection?.agent ?? 'devils_advocate';
+      return {
+        ...state,
+        sequence,
+        warningNote: event.note,
         cards: { ...state.cards, [agent]: { ...state.cards[agent], state: 'done' } },
       };
     }

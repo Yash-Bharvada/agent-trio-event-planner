@@ -9,7 +9,7 @@ interface SchedulePanelProps {
 export function SchedulePanel({ schedule, className }: SchedulePanelProps) {
   return (
     <Panel id="schedule-title" kicker="Run of show" title="Schedule" className={className}>
-      <ol className="grid gap-5 border-l border-border pl-7">
+      <ol className="grid max-h-[34rem] gap-5 overflow-y-auto border-l border-border pr-2 pl-7">
         {schedule.map((item, index) => (
           <li key={`${item.start}-${item.title}`} className="relative">
             <span

@@ -21,7 +21,7 @@ export function ReviewDossier({ entries, className }: ReviewDossierProps) {
           Approved on the first pass — zero issues flagged by Devil&apos;s Advocate or deterministic validators.
         </p>
       ) : (
-        <ol className="grid gap-3">
+        <ol className="grid max-h-[34rem] gap-3 overflow-y-auto pr-2">
           {entries.map((entry, index) => (
             <li
               key={`${entry.round}-${entry.agent}-${index}`}

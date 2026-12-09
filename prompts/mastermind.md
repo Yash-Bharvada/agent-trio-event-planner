@@ -13,8 +13,8 @@ OUTPUT FORMAT (strict JSON only):
     {
       "id": "step_1",
       "task": "schedule",
-      "instructions": "Concise, actionable instructions tailored to event type, guest count, and date.",
-      "constraints": ["24h HH:MM format", "start < end", "no overlapping slots"]
+      "instructions": "Concise, actionable instructions tailored to event type, guest count, and date. If multi-day load-in/setup is mentioned in notes, put pre-event prep in checklist and keep schedule strictly for the single main event day.",
+      "constraints": ["24h HH:MM format", "start < end", "strictly non-overlapping single-day slots"]
     }
   ]
 }

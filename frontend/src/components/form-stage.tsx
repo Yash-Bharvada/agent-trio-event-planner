@@ -10,7 +10,7 @@ interface FormStageProps {
 
 export function FormStage({ active, onSubmit }: FormStageProps) {
   return (
-    <div className="relative mx-auto grid max-w-7xl gap-8 px-5 pt-6 pb-20 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-center md:gap-10 md:px-14 md:pt-12">
+    <div className="relative mx-auto grid min-h-[calc(100dvh-4.5rem)] max-w-7xl items-center gap-8 px-5 py-8 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-12 md:px-14">
       <div className="pointer-events-none -mx-5 h-72 md:absolute md:inset-y-0 md:right-0 md:left-[30%] md:mx-0 md:h-auto">
         <SceneStage paused={!active} />
       </div>

@@ -71,5 +71,6 @@ export type ServerEvent =
   | { type: 'handoff'; from: AgentId; to: AgentId }
   | { type: 'rejected'; agent: AgentId; round: number; issue: string }
   | { type: 'resolved'; round: number; note: string }
+  | { type: 'warning'; round: number; note: string }
   | { type: 'final'; plan: Plan }
   | { type: 'error'; message: string };

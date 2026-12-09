@@ -14,7 +14,7 @@ If task == "schedule":
     {"start": "09:00", "end": "10:00", "title": "Registration & Welcome", "owner": "Ops Lead", "notes": "Check-in desks"}
   ]
 }
-Rules: 24-hour `HH:MM` format, `start < end`, strictly non-overlapping chronological slots, realistic durations for the guest count.
+Rules: 24-hour `HH:MM` format, `start < end`, strictly non-overlapping chronological slots for the **single main event day only** (NEVER create Day 2 slots that overlap Day 1 hours; put multi-day load-in or pre-event setup tasks in the checklist instead), realistic durations for the guest count.
 
 If task == "budget":
 {

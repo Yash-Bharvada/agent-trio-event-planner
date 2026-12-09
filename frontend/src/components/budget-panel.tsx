@@ -24,7 +24,8 @@ export function BudgetPanel({ rows, total, guests, className }: BudgetPanelProps
     <Panel id="budget-title" kicker="Money" title="Budget" className={className}>
       <div className="grid items-center gap-6 sm:grid-cols-[auto_minmax(0,1fr)]">
         <Donut rows={rows} total={total} />
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
           <caption className="sr-only">Budget by category, share and amount</caption>
           <thead>
             <tr className="font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase">
@@ -49,7 +50,8 @@ export function BudgetPanel({ rows, total, guests, className }: BudgetPanelProps
               </tr>
             ))}
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
 
       <p className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">

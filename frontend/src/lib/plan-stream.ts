@@ -156,11 +156,9 @@ export async function streamPlan(
       if (ev.agent === 'devils_advocate' && ev.message.includes('Found ') && ev.message.includes('issue')) {
         hadRejection = true;
         onEvent({ type: 'rejected', agent: 'devils_advocate', round: ev.round, issue: ev.message });
-      } else if (
-        ev.agent === 'devils_advocate' &&
-        hadRejection &&
-        (ev.message.includes('approved') || ev.message.includes('Max '))
-      ) {
+      } else if (ev.agent === 'devils_advocate' && hadRejection && ev.message.includes('Max ')) {
+        onEvent({ type: 'warning', round: ev.round, note: ev.message });
+      } else if (ev.agent === 'devils_advocate' && hadRejection && ev.message.includes('approved')) {
         onEvent({ type: 'resolved', round: ev.round, note: ev.message });
       }
       return;

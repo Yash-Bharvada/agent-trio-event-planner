@@ -37,6 +37,16 @@ describe('runReducer', () => {
     expect(state.cards.devils_advocate.state).toBe('done');
   });
 
+  it('records a warning note without marking an unresolved rejection as resolved', () => {
+    const state = run([
+      { type: 'rejected', agent: 'devils_advocate', round: 1, issue: 'Tight budget.' },
+      { type: 'warning', round: 2, note: 'Max 2 rounds reached with 1 remaining warning(s).' },
+    ]);
+    expect(state.rejection?.resolution).toBeNull();
+    expect(state.warningNote).toBe('Max 2 rounds reached with 1 remaining warning(s).');
+    expect(state.cards.devils_advocate.state).toBe('done');
+  });
+
   it('locks the plan and fires the burst on the final event', () => {
     const state = run([{ type: 'final', plan }]);
     expect(state.status).toBe('done');
