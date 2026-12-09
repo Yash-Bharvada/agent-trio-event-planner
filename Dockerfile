@@ -14,8 +14,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ ./backend/
 COPY prompts/ ./prompts/
-# Copy optional static/ directory if present at build time
-COPY static* ./static/
+# Copy optional static/ directory if present without failing when absent
+COPY . /tmp/build_ctx/
+RUN if [ -d /tmp/build_ctx/static ]; then cp -r /tmp/build_ctx/static /app/static; fi && rm -rf /tmp/build_ctx
 
 RUN chown -R appuser:appuser /app
 
