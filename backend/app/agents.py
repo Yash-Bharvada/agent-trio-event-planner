@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from typing import Any
 
 from pydantic import BaseModel
@@ -14,8 +15,11 @@ from backend.app.schemas import (
     MastermindStep,
     PlanRequest,
     ScheduleItem,
+    TaskName,
     ValidatorIssue,
 )
+
+_REQUIRED_TASKS: tuple[TaskName, ...] = ("schedule", "budget", "checklist")
 
 
 class _ScheduleSection(BaseModel):
@@ -31,6 +35,7 @@ class _ChecklistSection(BaseModel):
 
 
 def _wrap_user_data(request: PlanRequest) -> str:
+    """Wrap untrusted user form fields in <user_data> delimiters for prompt-injection defense."""
     payload = {
         "event_type": request.event_type,
         "date": request.date.isoformat(),
@@ -45,14 +50,15 @@ async def run_mastermind(
     llm: LLMClient,
     system_prompt: str,
     request: PlanRequest,
-    failing_tasks: list[str] | None = None,
+    failing_tasks: Sequence[TaskName] | None = None,
     issues: list[ValidatorIssue] | None = None,
 ) -> list[MastermindStep]:
+    """Run Mastermind to decompose the event or re-assign only failing tasks."""
     user_data = _wrap_user_data(request)
     if failing_tasks:
         issues_json = json.dumps([i.model_dump() for i in (issues or [])], ensure_ascii=False)
         user_prompt = (
-            f"Revision round. Re-assign ONLY these failing_tasks: {json.dumps(failing_tasks)}.\n"
+            f"Revision round. Re-assign ONLY these failing_tasks: {json.dumps(list(failing_tasks))}.\n"
             f"Issues to fix:\n{issues_json}\n\n"
             f"Event data:\n{user_data}"
         )
@@ -70,28 +76,27 @@ async def run_mastermind(
         steps = [s for s in output.steps if s.task in allowed]
         present = {s.task for s in steps}
         for task in failing_tasks:
-            if task not in present and task in {"schedule", "budget", "checklist"}:
+            if task not in present:
                 steps.append(
                     MastermindStep(
                         id=f"rev_{task}",
-                        task=task,  # type: ignore[arg-type]
+                        task=task,
                         instructions=f"Fix all reported issues for {task}.",
                         constraints=[],
                     )
                 )
         return steps
 
-    required = ("schedule", "budget", "checklist")
     by_task = {s.task: s for s in output.steps}
     result: list[MastermindStep] = []
-    for idx, task in enumerate(required, start=1):
+    for idx, task in enumerate(_REQUIRED_TASKS, start=1):
         if task in by_task:
             result.append(by_task[task])
         else:
             result.append(
                 MastermindStep(
                     id=f"step_{idx}",
-                    task=task,  # type: ignore[arg-type]
+                    task=task,
                     instructions=f"Create practical {task} for this event.",
                     constraints=[],
                 )
@@ -105,7 +110,8 @@ async def run_workhorse_step(
     request: PlanRequest,
     step: MastermindStep,
     issues: list[ValidatorIssue] | None = None,
-) -> tuple[str, list[Any]]:
+) -> tuple[TaskName, list[Any]]:
+    """Execute one Workhorse task (schedule, budget, or checklist) and validate its output."""
     user_data = _wrap_user_data(request)
     relevant_issues = [i.model_dump() for i in (issues or []) if i.target == step.task]
     issue_block = (
@@ -141,6 +147,7 @@ async def run_devils_advocate(
     checklist: list[ChecklistItem],
     validator_issues: list[ValidatorIssue],
 ) -> DevilsAdvocateOutput:
+    """Run Devil's Advocate to audit the draft plan and deterministic validator findings."""
     user_data = _wrap_user_data(request)
     draft = {
         "schedule": [s.model_dump() for s in schedule],

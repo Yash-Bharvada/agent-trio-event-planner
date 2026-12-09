@@ -35,10 +35,13 @@ const focusById = (id: string) => {
 
 export default function App() {
   const { state, start, reset } = usePlanRun(PLANNER_SOURCE);
-  const [stage, setStage] = useState<Stage>(() => {
-    const initial = stageFromLocation();
-    return initial === 'form' ? 'form' : 'form';
-  });
+  const [stage, setStage] = useState<Stage>('form');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.replaceState({ stage: 'form' }, '', `/${window.location.search}`);
+    }
+  }, []);
 
   const hasRun = state.status !== 'idle';
   const hasPlan = state.plan !== null;
@@ -144,6 +147,7 @@ export default function App() {
 
             <div className="hidden items-center gap-2 lg:flex">
               <span
+                aria-hidden="true"
                 className={cn(
                   'size-2 rounded-full',
                   PLANNER_SOURCE === 'demo' ? 'bg-mastermind' : 'bg-workhorse',

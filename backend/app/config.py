@@ -13,8 +13,21 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = BASE_DIR / "prompts"
 
 
+def _parse_port(raw: str) -> int:
+    """Parse and validate TCP port number from environment."""
+    try:
+        port = int(raw.strip())
+    except ValueError as exc:
+        raise ValueError(f"Invalid PORT value: {raw!r}") from exc
+    if not 1 <= port <= 65535:
+        raise ValueError(f"PORT must be between 1 and 65535, got {port}")
+    return port
+
+
 @dataclass(frozen=True)
 class Settings:
+    """Immutable runtime configuration loaded from environment variables."""
+
     gemini_api_key: str
     gemini_model: str
     allowed_origins: list[str]
@@ -26,16 +39,15 @@ class Settings:
 
 
 def get_settings() -> Settings:
+    """Build application Settings from the current process environment."""
     raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
-    origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
-    if not origins:
-        origins = ["*"]
+    origins = [o.strip() for o in raw_origins.split(",") if o.strip()] or ["*"]
     return Settings(
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
         allowed_origins=origins,
         mock_llm=os.getenv("MOCK_LLM", "0").strip().lower() in {"1", "true", "yes"},
-        port=int(os.getenv("PORT", "8080")),
+        port=_parse_port(os.getenv("PORT", "8080")),
     )
 
 

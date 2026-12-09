@@ -29,7 +29,7 @@ export interface ScheduleItem {
   start: string;
   end: string;
   title: string;
-  owner: AgentId;
+  owner: string;
   notes: string;
 }
 

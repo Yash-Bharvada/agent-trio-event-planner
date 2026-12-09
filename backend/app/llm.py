@@ -21,6 +21,7 @@ class LLMError(Exception):
 
 
 def _strip_json_fences(raw: str) -> str:
+    """Remove optional ```json markdown fences around raw LLM JSON output."""
     text = raw.strip()
     match = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, flags=re.DOTALL | re.IGNORECASE)
     if match:
@@ -29,6 +30,7 @@ def _strip_json_fences(raw: str) -> str:
 
 
 def _parse_and_validate(raw_text: str, schema: type[T] | None) -> dict[str, Any]:
+    """Parse JSON object string and optionally validate against a Pydantic model."""
     cleaned = _strip_json_fences(raw_text)
     data = json.loads(cleaned)
     if not isinstance(data, dict):
@@ -40,12 +42,15 @@ def _parse_and_validate(raw_text: str, schema: type[T] | None) -> dict[str, Any]
 
 
 class LLMClient(Protocol):
+    """Protocol implemented by live Gemini and mock test LLM clients."""
+
     async def generate_json(
         self,
         system_prompt: str,
         user_prompt: str,
         schema: type[T] | None = None,
     ) -> dict[str, Any]:
+        """Generate and validate a JSON object response."""
         ...
 
 
@@ -85,7 +90,7 @@ class GeminiLLMClient:
         user_prompt: str,
         schema: type[T] | None = None,
     ) -> dict[str, Any]:
-        last_raw: str | None = None
+        """Call Gemini in JSON mode with one JSON-repair attempt and exponential backoff."""
         last_err: Exception | None = None
 
         for attempt in range(self._max_retries + 1):
@@ -94,7 +99,6 @@ class GeminiLLMClient:
                 try:
                     return _parse_and_validate(last_raw, schema)
                 except (json.JSONDecodeError, ValidationError, ValueError) as parse_err:
-                    # One JSON-repair retry
                     repair_prompt = (
                         "The previous output was invalid JSON or did not match the required schema.\n"
                         f"Error: {str(parse_err)[:300]}\n"
@@ -103,7 +107,9 @@ class GeminiLLMClient:
                     )
                     repaired = await self._call_model(system_prompt, repair_prompt)
                     return _parse_and_validate(repaired, schema)
-            except (asyncio.TimeoutError, Exception) as exc:
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
                 last_err = exc
                 err_str = str(exc)
                 is_rate_limit = "429" in err_str or "RESOURCE_EXHAUSTED" in err_str
@@ -133,6 +139,7 @@ class MockLLMClient:
         user_prompt: str,
         schema: type[T] | None = None,
     ) -> dict[str, Any]:
+        """Return deterministic schema-valid JSON responses for each agent prompt."""
         if "You are **Mastermind**" in system_prompt:
             if "failing_tasks" in user_prompt and "budget" in user_prompt:
                 return {
@@ -208,7 +215,6 @@ class MockLLMClient:
                 ]
             }
 
-        # Devil's Advocate
         self._da_calls += 1
         if self._trigger_revision_once and self._da_calls == 1:
             return {
@@ -231,6 +237,7 @@ class MockLLMClient:
 
 
 def create_llm_client(settings: Settings) -> LLMClient:
+    """Instantiate the configured LLM client (MockLLMClient when MOCK_LLM=1)."""
     if settings.mock_llm:
         return MockLLMClient()
     return GeminiLLMClient(settings)

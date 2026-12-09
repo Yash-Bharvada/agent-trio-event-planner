@@ -72,7 +72,7 @@ function adaptBackendPlan(raw: BackendFinalEvent, brief: Brief): Plan {
       start: s.start,
       end: s.end,
       title: s.title,
-      owner: s.owner as AgentId,
+      owner: s.owner,
       notes: s.notes ?? '',
     })),
     budget: raw.plan.budget.map((b) => ({

@@ -49,13 +49,34 @@ def test_valid_plan_has_no_issues() -> None:
     assert issues == []
 
 
-def test_budget_sum_mismatch() -> None:
+def test_empty_budget_and_empty_schedule_flagged() -> None:
+    issues = validate_plan(_base_request(), [], [], _valid_checklist())
+    assert any(i.target == "budget" and "empty" in i.problem.lower() for i in issues)
+    assert any(i.target == "schedule" and "empty" in i.problem.lower() for i in issues)
+
+
+def test_budget_sum_tolerance_and_mismatch() -> None:
+    within_tolerance = [
+        BudgetItem(category="Venue", amount=12000.5, percent=60.0),
+        BudgetItem(category="Catering", amount=8000.0, percent=40.0),
+    ]
+    assert validate_plan(_base_request(budget=20000.0), _valid_schedule(), within_tolerance, _valid_checklist()) == []
+
     bad_budget = [
         BudgetItem(category="Venue", amount=10000.0, percent=50.0),
-        BudgetItem(category="Catering", amount=5000.0, percent=25.0),
+        BudgetItem(category="Catering", amount=5000.0, percent=50.0),
     ]
     issues = validate_plan(_base_request(budget=20000.0), _valid_schedule(), bad_budget, _valid_checklist())
     assert any(i.target == "budget" and "does not match" in i.problem for i in issues)
+
+
+def test_budget_percent_sum_mismatch_flagged() -> None:
+    bad_percent = [
+        BudgetItem(category="Venue", amount=12000.0, percent=40.0),
+        BudgetItem(category="Catering", amount=8000.0, percent=40.0),
+    ]
+    issues = validate_plan(_base_request(budget=20000.0), _valid_schedule(), bad_percent, _valid_checklist())
+    assert any(i.target == "budget" and "100%" in i.problem for i in issues)
 
 
 def test_negative_budget_flagged() -> None:
@@ -67,7 +88,13 @@ def test_negative_budget_flagged() -> None:
     assert any(i.target == "budget" and "Negative" in i.problem for i in issues)
 
 
-def test_schedule_overlap_flagged() -> None:
+def test_schedule_overlap_and_boundary_times() -> None:
+    boundary_ok = [
+        ScheduleItem(start="00:00", end="12:00", title="Morning", owner="Ops"),
+        ScheduleItem(start="12:00", end="23:59", title="Afternoon", owner="Host"),
+    ]
+    assert validate_plan(_base_request(), boundary_ok, _valid_budget(), _valid_checklist()) == []
+
     overlapping = [
         ScheduleItem(start="09:00", end="10:30", title="Registration", owner="Ops"),
         ScheduleItem(start="10:00", end="12:00", title="Keynote", owner="Host"),
@@ -78,7 +105,7 @@ def test_schedule_overlap_flagged() -> None:
 
 def test_bad_times_and_start_after_end_flagged() -> None:
     bad_schedule = [
-        ScheduleItem(start="25:00", end="26:00", title="Bad Format", owner="Ops"),
+        ScheduleItem(start="24:00", end="25:00", title="Bad Format", owner="Ops"),
         ScheduleItem(start="14:00", end="13:00", title="Reversed", owner="Host"),
     ]
     issues = validate_plan(_base_request(), bad_schedule, _valid_budget(), _valid_checklist())
@@ -87,7 +114,15 @@ def test_bad_times_and_start_after_end_flagged() -> None:
     assert any("start (14:00) >= end (13:00)" in p for p in schedule_problems)
 
 
-def test_empty_checklist_and_low_per_guest_budget() -> None:
+def test_empty_checklist_and_per_guest_boundary() -> None:
+    ok_issues = validate_plan(
+        _base_request(budget=5000.0, guests=100),
+        _valid_schedule(),
+        _valid_budget(5000.0),
+        _valid_checklist(),
+    )
+    assert ok_issues == []
+
     issues = validate_plan(
         _base_request(budget=5000.0, guests=500),
         _valid_schedule(),

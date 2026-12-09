@@ -7,7 +7,10 @@ export function planToText(plan: Plan): string {
     `Agent Trio plan: ${plan.event.type}, ${plan.event.guests} guests, ${formatINR(plan.event.budget)}`,
     '',
     'Schedule',
-    ...plan.schedule.map((item) => `${item.start}-${item.end}  ${item.title} (${SPEAKER_NAME[item.owner]})`),
+    ...plan.schedule.map(
+      (item) =>
+        `${item.start}-${item.end}  ${item.title} (${(SPEAKER_NAME as Record<string, string>)[item.owner] ?? item.owner})`,
+    ),
     '',
     'Budget',
     ...rows.map((row) => `${row.category}: ${formatINR(row.amount)} (${row.percent}%)`),
