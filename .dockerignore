@@ -14,3 +14,4 @@ dist
 README.md
 backend/tests
 *.zip
+frontend/
